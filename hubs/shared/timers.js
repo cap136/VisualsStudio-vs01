@@ -58,6 +58,14 @@ const STYLES={
  candle:{n:"Candle",e:"🕯️",fam:"Fun to watch",d:"The candle melts down as time goes by."},
  flower:{n:"Growing flower",e:"🌷",fam:"Fun to watch",d:"A flower grows taller and blooms when time is up."},
  sunset:{n:"Sunset",e:"🌅",fam:"Fun to watch",d:"The sun sinks and the sky gets darker as time goes by."},
+ mow:{n:"Mowing the lawn",e:"🌱",fam:"Farm and work",d:"A mower cuts the lawn row by row. It can mow a word or a shape into the grass, which shows when time is up."},
+ power:{n:"Power to the light",e:"💡",fam:"Farm and work",d:"Electricity travels down the wire from the outlet. The light bulb turns on when time is up."},
+ charge:{n:"Charging",e:"🔌",fam:"Farm and work",d:"A plugged-in phone charges up to 100% as time goes by."},
+ bucket:{n:"Fill the bucket",e:"🪣",fam:"Farm and work",d:"The pump fills a water bucket. It's full when time is up."},
+ hay:{n:"Stack the hay",e:"🌾",fam:"Farm and work",d:"Hay bales drop in and stack up one at a time."},
+ crops:{n:"Grow a…",e:"🌱",fam:"Farm and work",d:"Pick what grows: corn, sunflowers, tomatoes, carrots, a pumpkin, an apple tree, tulips or a magic beanstalk. It's ready when time is up."},
+ pet:{n:"Pet care",e:"🐶",fam:"Farm and work",d:"Pick a pet and what it's doing: the food bowl fills, a nap until morning, or a bath that gets it clean."},
+ washer:{n:"Washing machine",e:"🫧",fam:"Farm and work",d:"Clothes spin in the washer while the ring around the door fills up."},
  pizza:{n:"Pizza slices",e:"🍕",fam:"Count-down pictures",d:"A slice gets eaten as each part of the time passes."},
  dots:{n:"Disappearing dots",e:"🔵",fam:"Count-down pictures",d:"Now part of Token board (Disappear).",hidden:true},
  reveal:{n:"Picture reveal",e:"🧩",fam:"Count-down pictures",d:"Squares come off a picture as time passes. The whole picture shows when time is up."}
@@ -79,7 +87,7 @@ const WALLS={space:["Space","🌌","radial-gradient(circle at 20% 30%,#fff 1px,t
 function wall(O){if(O.bg==="pic"&&O.bgPic&&/^(https?:|data:image)/.test(O.bgPic))return{css:`linear-gradient(rgba(255,255,255,.2),rgba(255,255,255,.2)),url("${String(O.bgPic).replace(/["\\\n]/g,encodeURIComponent)}") center/cover no-repeat`,dark:false};const w=WALLS[O.bg];return w?{css:w[2],dark:!!w[3]}:null}
 function applyBg(el,O){const w=wall(O);el.classList.toggle("tt-dk",!!(w&&w.dark));if(w){el.dataset.bg="wall";el.style.background=w.css;el.style.color=w.dark?"#f1f4ff":"#1d1626"}else{el.dataset.bg=O.bg||"none";el.style.background="";el.style.color=""}}
 const COLORS=["#e2453c","#ff8a00","#f2c200","#2bb673","#1e88e5","#5b3c88","#d81b60","#1d1626"];
-const OPT_DEF={color:"#e2453c",warn:1,warnColor:"#f2c200",label:true,digits:true,next:true,chime:true,speak:false,dir:"empty",
+const OPT_DEF={growWhat:"corn",pet:"🐶",petDo:"feed",mowArt:"none",mowWord:"HI",color:"#e2453c",warn:1,warnColor:"#f2c200",label:true,digits:true,next:true,chime:true,speak:false,dir:"empty",
  face:"fit",ticks:"auto",nums:true,count:"all",pics:true,names:false,hand:true,fade:true,tokens:5,token:"⭐",perStep:false,cells:5,size:1,bg:"none",controls:true,autoNext:true,
  racer:"🚗",goal:"🏁",revealPic:"🎉",tiles:12,dots:10,dot:"🔵",slices:8,
  textFont:"round",textSize:1,picSize:1,textColor:"",textCase:"none",w1:"First",w2:"Then",
@@ -94,11 +102,25 @@ const USES={
  digital:["color"],words:[],bar:["dir","color"],timeline:["count","pics","names","fade"],jar:["dir","color"],battery:["cells","color"],
  firstthen:["color","ftTimer"],tokens:["tokens","token","perStep","tokMode","tokDir","tokKind"],steps:["count","pics","names"],
  hourglass:["color"],traffic:[],race:["racer","goal","color"],candle:["color"],flower:["color"],sunset:[],
- pizza:["slices"],dots:["dots","dot"],reveal:["revealPic","tiles"]
+ pizza:["slices"],mow:["color","mowArt"],power:["color"],charge:["color"],bucket:["color"],hay:[],crops:["growWhat"],pet:["pet","petDo","color"],washer:["color"],dots:["dots","dot"],reveal:["revealPic","tiles"]
 };
 
 /* ---------- starter presets (what a fresh copy of the template starts with) ---------- */
-const STARTERS=[
+const STARTERS_F=[
+ {id:"s-left",name:"Time left in this activity",emoji:"⏳",source:"day",style:"wedge",opts:{face:"fit"}},
+ {id:"s-day",name:"Our day wheel",emoji:"🎡",source:"day",style:"pie",opts:{pics:true,digits:false}},
+ {id:"s-next3",name:"Next 3 activities",emoji:"📏",source:"day",style:"timeline",opts:{count:"3",names:true}},
+ {id:"s-ftday",name:"First, then (by the clock)",emoji:"1️⃣",source:"day",style:"firstthen",opts:{}},
+ {id:"s-5",name:"5-minute timer",emoji:"🔴",source:"manual",min:5,label:"Timer",pic:"⏱️",style:"wedge",opts:{face:"60",warn:1}},
+ {id:"s-work",name:"Farm job, then break",emoji:"🧑‍🌾",source:"manual",min:15,label:"Farm job",pic:"🧑‍🌾",then:{what:"Break",pic:"☕"},style:"firstthen",opts:{}},
+ {id:"s-clean",name:"Put tools away",emoji:"🧰",source:"manual",min:5,label:"Clean up and put tools away",pic:"🧰",style:"jar",opts:{color:"#1e88e5"}},
+ {id:"s-stars",name:"Collect 5 eggs",emoji:"🥚",source:"manual",min:15,label:"Work shift",pic:"🧑‍🌾",style:"tokens",opts:{tokens:5,token:"🥚"}},
+ {id:"s-big",name:"Head out to the field",emoji:"🚜",source:"manual",min:2,label:"Get ready to head out",pic:"🚜",style:"digital",opts:{color:"#1d1626"}},
+ {id:"s-batt",name:"Battery break",emoji:"🔋",source:"manual",min:10,label:"Break",pic:"☕",style:"battery",opts:{cells:5,color:"#2bb673"}},
+ {id:"s-hands",name:"Wash hands",emoji:"🧼",source:"routine",style:"steps",steps:[{what:"Wet hands",pic:"💧",min:0.25},{what:"Soap",pic:"🧼",min:0.25},{what:"Scrub for 20 seconds",pic:"🙌",min:0.5},{what:"Rinse",pic:"🚰",min:0.25},{what:"Dry",pic:"🧻",min:0.25}],opts:{autoNext:true,speak:true,names:true}},
+ {id:"s-arrive",name:"Morning check-in",emoji:"🕘",source:"routine",style:"steps",steps:[{what:"Sign in",pic:"📋",min:2},{what:"Hang up coat and bag",pic:"🧥",min:2},{what:"Wash hands",pic:"🧼",min:2},{what:"Work boots and gloves on",pic:"🥾",min:4},{what:"Check today's jobs",pic:"🗒️",min:5}],opts:{autoNext:false,names:true}}
+];
+const STARTERS_C=[
  {id:"s-left",name:"Time left in this activity",emoji:"⏳",source:"day",style:"wedge",opts:{face:"fit"}},
  {id:"s-day",name:"Our day wheel",emoji:"🎡",source:"day",style:"pie",opts:{pics:true,digits:false}},
  {id:"s-next3",name:"Next 3 activities",emoji:"📏",source:"day",style:"timeline",opts:{count:"3",names:true}},
@@ -115,7 +137,79 @@ const STARTERS=[
 
 /* ---------- the bank: ready-made timers and routines to add in one tap ---------- */
 const B=(g,name,emoji,src,o)=>Object.assign({g,name,emoji,source:src},o);
-const BANK=[
+const BANK_F=[
+ B("Transitions","2-minute warning","⏳","manual",{min:2,label:"2 more minutes",pic:"⏳",style:"traffic",opts:{warn:1}}),
+ B("Transitions","Head to the barn","🛖","manual",{min:2,label:"Walk to the barn",pic:"🚶",style:"race",opts:{racer:"🚶",goal:"🛖"}}),
+ B("Transitions","Tractor to the field","🚜","manual",{min:3,label:"Get ready to head out",pic:"🚜",style:"race",opts:{racer:"🚜",goal:"🌾",color:"#58a55c"}}),
+ B("Transitions","Put tools away race","🧰","manual",{min:5,label:"Put tools away",pic:"🧰",style:"race",opts:{racer:"🧑‍🌾",goal:"🧰",color:"#1e88e5"}}),
+ B("Transitions","Wrap up for lunch","🥪","manual",{min:5,label:"Finish up and wash hands",pic:"🧼",style:"race",opts:{racer:"🚜",goal:"🥪",color:"#f4a340"},then:{what:"Lunch",pic:"🥪"}}),
+ B("Transitions","Pack up for the day","🎒","manual",{min:5,label:"Pack up",pic:"🎒",style:"hourglass",opts:{color:"#f2b33d"}}),
+ B("Transitions","Time left in this activity","🕒","day",{style:"traffic",opts:{warn:2}}),
+ B("Work and breaks","Work 20, break 5","🧑‍🌾","routine",{style:"firstthen",steps:[{what:"Farm job",pic:"🧑‍🌾",min:20},{what:"Break",pic:"☕",min:5}],opts:{autoNext:true,chime:true}}),
+ B("Work and breaks","Work 10, break 5","🧑‍🌾","routine",{style:"firstthen",steps:[{what:"Farm job",pic:"🧑‍🌾",min:10},{what:"Break",pic:"☕",min:5}],opts:{autoNext:true,chime:true}}),
+ B("Work and breaks","Work shift with breaks","🕘","routine",{style:"timeline",steps:[{what:"Work",pic:"🧑‍🌾",min:30},{what:"Water break",pic:"💧",min:5},{what:"Work",pic:"🧑‍🌾",min:30},{what:"Break",pic:"☕",min:10},{what:"Work",pic:"🧑‍🌾",min:30},{what:"Clean up",pic:"🧹",min:10}],opts:{autoNext:true,chime:true,names:true}}),
+ B("Work and breaks","Collect 3 eggs","🥚","manual",{min:10,label:"Work time",pic:"🧑‍🌾",style:"tokens",opts:{tokens:3,token:"🥚"}}),
+ B("Work and breaks","Work for a snack","🍩","manual",{min:15,label:"Work time",pic:"🧑‍🌾",style:"pizza",opts:{slices:6},then:{what:"Snack",pic:"🍩"}}),
+ B("Work and breaks","Picture reveal reward","🐄","manual",{min:15,label:"Work time",pic:"🧑‍🌾",style:"reveal",opts:{revealPic:"🐄",tiles:12}}),
+ B("Work and breaks","Stretch break","🤸","manual",{min:3,label:"Stretch break",pic:"🤸",style:"battery",opts:{cells:5,color:"#2bb673"}}),
+ B("Work and breaks","Work on my own","📝","manual",{min:20,label:"Work on my own",pic:"📝",style:"wedge",opts:{face:"60"}}),
+ B("Farm jobs","Feed the chickens","🐔","routine",{style:"steps",steps:[{what:"Get the feed bucket",pic:"🪣",min:2},{what:"Scoop the feed",pic:"🌾",min:2},{what:"Fill the feeder",pic:"🐔",min:3},{what:"Fill the water",pic:"💧",min:3},{what:"Close and latch the gate",pic:"🚪",min:1}],opts:{autoNext:false,names:true}}),
+ B("Farm jobs","Collect eggs","🥚","routine",{style:"steps",steps:[{what:"Get the egg basket",pic:"🧺",min:1},{what:"Check each nest box",pic:"🪺",min:5},{what:"Pick up eggs gently",pic:"🥚",min:5},{what:"Count the eggs",pic:"🔢",min:2},{what:"Take eggs to the wash station",pic:"🚰",min:3}],opts:{autoNext:false,names:true}}),
+ B("Farm jobs","Feed the goats","🐐","routine",{style:"steps",steps:[{what:"Check the feed chart",pic:"📋",min:2},{what:"Measure the hay",pic:"🌾",min:3},{what:"Fill the troughs",pic:"🐐",min:5},{what:"Fresh water",pic:"💧",min:3},{what:"Lock the gate",pic:"🔒",min:1}],opts:{autoNext:false,names:true}}),
+ B("Farm jobs","Clean a stall","🪏","routine",{style:"steps",steps:[{what:"Boots and gloves on",pic:"🧤",min:2},{what:"Get the pitchfork and wheelbarrow",pic:"🪏",min:2},{what:"Scoop out old bedding",pic:"🪏",min:10},{what:"Dump at the compost pile",pic:"♻️",min:5},{what:"Spread fresh straw",pic:"🌾",min:5},{what:"Put tools away",pic:"🧰",min:2}],opts:{autoNext:false,names:true}}),
+ B("Farm jobs","Water the garden","💧","routine",{style:"steps",steps:[{what:"Get the hose or watering can",pic:"🚿",min:2},{what:"Water each row",pic:"🌱",min:10},{what:"Check the soil is wet",pic:"👆",min:2},{what:"Roll up the hose",pic:"🌀",min:3}],opts:{autoNext:false,names:true}}),
+ B("Farm jobs","Plant seeds","🌱","routine",{style:"steps",steps:[{what:"Dig a small hole",pic:"🕳️",min:2},{what:"Drop in the seeds",pic:"🌱",min:1},{what:"Cover with soil",pic:"🟫",min:1},{what:"Water gently",pic:"💧",min:1},{what:"Label the row",pic:"🏷️",min:2}],opts:{autoNext:false,names:true,speak:true}}),
+ B("Farm jobs","Pull 10 weeds","🌿","manual",{min:10,label:"Pull weeds",pic:"🌿",style:"tokens",opts:{tokens:10,token:"🌿",tokDir:"remove",tokEmpty:"outline"}}),
+ B("Farm jobs","Harvest vegetables","🥕","routine",{style:"steps",steps:[{what:"Get a harvest bin",pic:"🧺",min:2},{what:"Pick the ripe ones",pic:"🥕",min:15},{what:"Shake off the dirt",pic:"🫳",min:3},{what:"Rinse the vegetables",pic:"🚰",min:5},{what:"Weigh and write it down",pic:"⚖️",min:5}],opts:{autoNext:false,names:true}}),
+ B("Farm jobs","Wash and pack produce","🥬","routine",{style:"steps",steps:[{what:"Wash hands and put on gloves",pic:"🧤",min:2},{what:"Rinse the produce",pic:"🚰",min:5},{what:"Sort good and bad",pic:"👀",min:5},{what:"Pack into bags or boxes",pic:"📦",min:5},{what:"Label and put in the cooler",pic:"🏷️",min:3}],opts:{autoNext:false,names:true}}),
+ B("Farm jobs","Farm stand","🏪","routine",{style:"steps",steps:[{what:"Set out the produce",pic:"🥕",min:10},{what:"Put out price signs",pic:"🏷️",min:5},{what:"Greet customers",pic:"👋",min:20},{what:"Take payment and give change",pic:"💵",min:20},{what:"Bag the items",pic:"🛍️",min:5}],opts:{autoNext:false,names:true}}),
+ B("Daily living","Wash hands","🧼","routine",{style:"steps",steps:[{what:"Wet hands",pic:"💧",min:0.25},{what:"Soap",pic:"🧼",min:0.25},{what:"Scrub for 20 seconds",pic:"🙌",min:0.5},{what:"Rinse",pic:"🚰",min:0.25},{what:"Dry",pic:"🧻",min:0.25}],opts:{autoNext:true,names:true,speak:true}}),
+ B("Daily living","Restroom","🚻","routine",{style:"steps",steps:[{what:"Use the toilet",pic:"🚽",min:2},{what:"Wipe",pic:"🧻",min:0.5},{what:"Flush",pic:"💦",min:0.25},{what:"Fix clothes",pic:"👖",min:0.5},{what:"Wash hands",pic:"🧼",min:1}],opts:{autoNext:false,names:true}}),
+ B("Daily living","Brush teeth","🪥","routine",{style:"steps",steps:[{what:"Toothpaste on brush",pic:"🪥",min:0.25},{what:"Top teeth",pic:"😁",min:1},{what:"Bottom teeth",pic:"😬",min:1},{what:"Spit and rinse",pic:"🚰",min:0.25},{what:"Rinse the brush",pic:"💧",min:0.25}],opts:{autoNext:true,names:true,speak:true}}),
+ B("Daily living","Morning routine","🌅","routine",{style:"steps",steps:[{what:"Wake up",pic:"⏰",min:2},{what:"Restroom",pic:"🚽",min:3},{what:"Shower",pic:"🚿",min:10},{what:"Get dressed",pic:"👕",min:5},{what:"Brush teeth",pic:"🪥",min:3},{what:"Breakfast",pic:"🥣",min:15}],opts:{autoNext:false,names:true}}),
+ B("Daily living","Shower","🚿","routine",{style:"steps",steps:[{what:"Get a towel",pic:"🛁",min:1},{what:"Warm water on",pic:"🚿",min:1},{what:"Wash hair",pic:"🧴",min:3},{what:"Wash body",pic:"🧼",min:3},{what:"Rinse off",pic:"🚿",min:2},{what:"Dry off",pic:"🛁",min:2}],opts:{autoNext:false,names:true,speak:true}}),
+ B("Daily living","Dress for farm work","🥾","routine",{style:"steps",steps:[{what:"Work pants",pic:"👖",min:2},{what:"Long sleeves",pic:"👕",min:2},{what:"Jacket",pic:"🧥",min:1},{what:"Socks and work boots",pic:"🥾",min:3},{what:"Hat",pic:"🧢",min:0.5},{what:"Gloves",pic:"🧤",min:1}],opts:{autoNext:false,names:true}}),
+ B("Daily living","Clean up after work","🧽","routine",{style:"steps",steps:[{what:"Boots off at the door",pic:"🥾",min:2},{what:"Brush off the boots",pic:"🧽",min:2},{what:"Hang up work clothes",pic:"🧥",min:2},{what:"Wash hands and face",pic:"🧼",min:3}],opts:{autoNext:false,names:true}}),
+ B("Life skills","Make a sandwich","🥪","routine",{style:"steps",steps:[{what:"Wash hands",pic:"🧼",min:1},{what:"Get the bread",pic:"🍞",min:1},{what:"Add the fillings",pic:"🧀",min:3},{what:"Cut it",pic:"🔪",min:1},{what:"Clean up the counter",pic:"🧽",min:3}],opts:{autoNext:false,names:true}}),
+ B("Life skills","Pack a lunch","🍱","routine",{style:"steps",steps:[{what:"Sandwich",pic:"🥪",min:3},{what:"Fruit",pic:"🍎",min:1},{what:"Water bottle",pic:"💧",min:1},{what:"Ice pack",pic:"🧊",min:0.5},{what:"Into the lunch bag",pic:"🎒",min:0.5}],opts:{autoNext:false,names:true}}),
+ B("Life skills","Wash dishes","🍽️","routine",{style:"steps",steps:[{what:"Scrape plates into the trash",pic:"🗑️",min:2},{what:"Fill sink with soapy water",pic:"🫧",min:2},{what:"Scrub",pic:"🧽",min:8},{what:"Rinse",pic:"🚰",min:3},{what:"Dry and put away",pic:"🗄️",min:5}],opts:{autoNext:false,names:true}}),
+ B("Life skills","Set the table","🍴","routine",{style:"steps",steps:[{what:"Plate",pic:"🍽️",min:1},{what:"Fork, knife, spoon",pic:"🍴",min:1},{what:"Cup",pic:"🥛",min:0.5},{what:"Napkin",pic:"🧻",min:0.5}],opts:{autoNext:false,names:true}}),
+ B("Life skills","Wipe the tables","🧴","routine",{style:"steps",steps:[{what:"Clear the table",pic:"🍽️",min:2},{what:"Spray",pic:"🧴",min:1},{what:"Wipe",pic:"🧽",min:2},{what:"Throw away the trash",pic:"🗑️",min:1}],opts:{autoNext:false,names:true}}),
+ B("Life skills","Do laundry","🧺","routine",{style:"steps",steps:[{what:"Sort lights and darks",pic:"🧺",min:3},{what:"Load the washer",pic:"🫧",min:2},{what:"Add soap and start",pic:"🧴",min:1},{what:"Move to the dryer",pic:"🌀",min:3},{what:"Fold and put away",pic:"👕",min:10}],opts:{autoNext:false,names:true}}),
+ B("Life skills","Make the bed","🛏️","routine",{style:"steps",steps:[{what:"Pull up the sheet",pic:"🛏️",min:1},{what:"Pull up the blanket",pic:"🛏️",min:1},{what:"Pillow on top",pic:"🛌",min:0.5}],opts:{autoNext:false,names:true,speak:true}}),
+ B("Life skills","Grocery shopping","🛒","routine",{style:"steps",steps:[{what:"Check the list",pic:"📝",min:2},{what:"Get a cart",pic:"🛒",min:1},{what:"Find each item",pic:"🥫",min:20},{what:"Pay",pic:"💳",min:5},{what:"Bag the groceries",pic:"🛍️",min:3}],opts:{autoNext:false,names:true}}),
+ B("Calm down","Quiet space","🧘","manual",{min:5,label:"Quiet space",pic:"🧘",style:"sunset",opts:{chime:true}}),
+ B("Calm down","Breathe in, breathe out","🌬️","manual",{min:2,label:"Breathe in, breathe out",pic:"🌬️",style:"candle",opts:{color:"#b9a6e0"}}),
+ B("Calm down","Grow calm","🌻","manual",{min:3,label:"Calm body",pic:"🌻",style:"flower",opts:{color:"#e6c229"}}),
+ B("Calm down","Calm-down steps","🌈","routine",{style:"steps",steps:[{what:"Stop",pic:"✋",min:0.25},{what:"Slow breaths",pic:"🌬️",min:1},{what:"Squeeze and let go",pic:"✊",min:1},{what:"Pick a calm tool",pic:"🎧",min:2},{what:"Ready to work",pic:"👍",min:0.5}],opts:{autoNext:true,names:true,speak:true}}),
+ B("Calm down","Walk it off","🚶","manual",{min:5,label:"Take a walk",pic:"🚶",style:"race",opts:{racer:"🚶",goal:"🌳",color:"#58a55c"}}),
+ B("Calm down","Quiet time","🤫","manual",{min:10,label:"Quiet time",pic:"🤫",style:"tokens",opts:{tokens:10,token:"🌙",tokDir:"remove",tokEmpty:"outline"}}),
+ B("Crews and stations","3 farm stations","🧩","routine",{style:"timeline",steps:[{what:"Garden",pic:"🌱",min:20},{what:"Barn",pic:"🛖",min:20},{what:"Kitchen",pic:"🍳",min:20}],opts:{autoNext:true,chime:true,names:true}}),
+ B("Crews and stations","Job rotation with clean-up","🔄","routine",{style:"timeline",steps:[{what:"Chickens",pic:"🐔",min:20},{what:"Clean up",pic:"🧹",min:5},{what:"Garden",pic:"🌱",min:20},{what:"Clean up",pic:"🧹",min:5},{what:"Goats",pic:"🐐",min:20},{what:"Clean up",pic:"🧹",min:5}],opts:{autoNext:true,chime:true,names:true}}),
+ B("Crews and stations","Crew meeting","👥","manual",{min:10,label:"Crew meeting",pic:"👥",style:"ring"}),
+ B("Crews and stations","Take turns (2 minutes each)","🔁","routine",{style:"firstthen",steps:[{what:"My turn",pic:"🙋",min:2},{what:"Your turn",pic:"👉",min:2},{what:"My turn",pic:"🙋",min:2},{what:"Your turn",pic:"👉",min:2}],opts:{autoNext:true,chime:true}}),
+ B("Fun","Music break","🎵","manual",{min:3,label:"Music break",pic:"🎵",style:"tokens",opts:{tokens:12,token:"🎵",tokDir:"remove",tokEmpty:"outline"}}),
+ B("Fun","Lunch and chat","🥪","manual",{min:30,label:"Lunch",pic:"🥪",style:"sunset"}),
+ B("Fun","Mystery farm animal","🎁","manual",{min:5,label:"Mystery picture",pic:"🎁",style:"reveal",opts:{revealPic:"🐖",tiles:16}}),
+ B("Farm and work looks","Mow the lawn","🌱","manual",{min:20,label:"Mow the lawn",pic:"🌱",style:"mow",opts:{color:"#e2453c"}}),
+ B("Farm and work looks","Mow a heart","💚","manual",{min:15,label:"Mow the lawn",pic:"🌱",style:"mow",opts:{color:"#e2453c",mowArt:"heart"}}),
+ B("Farm and work looks","Mow a word","🔤","manual",{min:15,label:"Mow the lawn",pic:"🌱",style:"mow",opts:{color:"#e2453c",mowArt:"word",mowWord:"FARM"}}),
+ B("Farm and work looks","Power up","💡","manual",{min:5,label:"Work time",pic:"🧑‍🌾",style:"power",opts:{color:"#ffcf3f"}}),
+ B("Farm and work looks","Charge up","🔌","manual",{min:10,label:"Break",pic:"☕",style:"charge",opts:{color:"#2bb673"}}),
+ B("Farm and work looks","Fill the water bucket","🪣","manual",{min:5,label:"Water the animals",pic:"💧",style:"bucket",opts:{color:"#3b9ae0"}}),
+ B("Farm and work looks","Stack the hay","🌾","manual",{min:15,label:"Barn chores",pic:"🌾",style:"hay"}),
+ B("Farm and work looks","Grow sunflowers","🌻","manual",{min:20,label:"Garden work",pic:"🌱",style:"crops",opts:{growWhat:"sunflower"}}),
+ B("Farm and work looks","Grow a pumpkin","🎃","manual",{min:20,label:"Work time",pic:"🧑‍🌾",style:"crops",opts:{growWhat:"pumpkin"}}),
+ B("Farm and work looks","Magic beanstalk","🫛","manual",{min:15,label:"Work time",pic:"🧑‍🌾",style:"crops",opts:{growWhat:"beanstalk"}}),
+ B("Pets","Feed the dog","🐶","manual",{min:10,label:"Work time",pic:"🧑‍🌾",style:"pet",opts:{pet:"🐶",petDo:"feed",color:"#e2453c"}}),
+ B("Pets","Kitty nap","🐱","manual",{min:10,label:"Rest time",pic:"😴",style:"pet",opts:{pet:"🐱",petDo:"nap"}}),
+ B("Pets","Bunny bath","🐰","manual",{min:5,label:"Clean up",pic:"🧽",style:"pet",opts:{pet:"🐰",petDo:"bath"}}),
+ B("Pets","Walk the dog","🐕","manual",{min:5,label:"Take a walk",pic:"🚶",style:"race",opts:{racer:"🐕",goal:"🏠",color:"#58a55c"}}),
+ B("Farm and work looks","Grow the corn","🌽","manual",{min:20,label:"Garden work",pic:"🌱",style:"crops"}),
+ B("Farm and work looks","Laundry time","🫧","manual",{min:30,label:"Washing clothes",pic:"🧺",style:"washer",opts:{color:"#5b8def"}}),
+ B("Fun","Big countdown","🔢","manual",{min:1,label:"Countdown",pic:"🔢",style:"digital",opts:{color:"#1d1626"}})
+];
+const BANK_C=[
  B("Transitions","2-minute warning","⏳","manual",{min:2,label:"2 more minutes",pic:"⏳",style:"traffic",opts:{warn:1}}),
  B("Transitions","Line up","🚶","manual",{min:1,label:"Line up",pic:"🚶",style:"race",opts:{racer:"🚶",goal:"🚪"}}),
  B("Transitions","Clean up race","🧹","manual",{min:3,label:"Clean up",pic:"🧹",style:"race",opts:{racer:"🏎️",goal:"🏁",color:"#1e88e5"}}),
@@ -148,8 +242,25 @@ const BANK=[
  B("Class games and fun","Freeze dance","💃","manual",{min:3,label:"Freeze dance",pic:"💃",style:"tokens",opts:{tokens:12,token:"🎵",tokDir:"remove",tokEmpty:"outline"}}),
  B("Class games and fun","Read aloud","📖","manual",{min:15,label:"Read aloud",pic:"📖",style:"sunset"}),
  B("Class games and fun","Mystery picture","🎁","manual",{min:5,label:"Mystery picture",pic:"🎁",style:"reveal",opts:{revealPic:"🦄",tiles:16}}),
- B("Class games and fun","Big countdown","🔢","manual",{min:1,label:"Countdown",pic:"🔢",style:"digital",opts:{color:"#1d1626"}})
+ B("Class games and fun","Big countdown","🔢","manual",{min:1,label:"Countdown",pic:"🔢",style:"digital",opts:{color:"#1d1626"}}),
+ B("More looks","Mow a word","🔤","manual",{min:10,label:"Work time",pic:"✏️",style:"mow",opts:{color:"#e2453c",mowArt:"word",mowWord:"BREAK"}}),
+ B("More looks","Mow a heart","💚","manual",{min:10,label:"Work time",pic:"✏️",style:"mow",opts:{color:"#e2453c",mowArt:"heart"}}),
+ B("More looks","Grow sunflowers","🌻","manual",{min:15,label:"Work time",pic:"✏️",style:"crops",opts:{growWhat:"sunflower"}}),
+ B("More looks","Magic beanstalk","🫛","manual",{min:15,label:"Work time",pic:"✏️",style:"crops",opts:{growWhat:"beanstalk"}}),
+ B("More looks","Grow a pumpkin","🎃","manual",{min:15,label:"Work time",pic:"✏️",style:"crops",opts:{growWhat:"pumpkin"}}),
+ B("More looks","Power up","💡","manual",{min:5,label:"Work time",pic:"✏️",style:"power",opts:{color:"#ffcf3f"}}),
+ B("More looks","Charge up","🔌","manual",{min:5,label:"Break",pic:"🧸",style:"charge",opts:{color:"#2bb673"}}),
+ B("More looks","Stack the hay","🌾","manual",{min:10,label:"Clean up",pic:"🧹",style:"hay"}),
+ B("More looks","Fill the bucket","🪣","manual",{min:5,label:"Work time",pic:"✏️",style:"bucket",opts:{color:"#3b9ae0"}}),
+ B("Pets","Feed the dog","🐶","manual",{min:10,label:"Work time",pic:"✏️",style:"pet",opts:{pet:"🐶",petDo:"feed",color:"#e2453c"}}),
+ B("Pets","Kitty nap","🐱","manual",{min:10,label:"Rest time",pic:"😴",style:"pet",opts:{pet:"🐱",petDo:"nap"}}),
+ B("Pets","Bunny bath","🐰","manual",{min:5,label:"Clean up",pic:"🧹",style:"pet",opts:{pet:"🐰",petDo:"bath"}}),
+ B("Pets","Walk the dog","🐕","manual",{min:3,label:"Line up",pic:"🚶",style:"race",opts:{racer:"🐕",goal:"🏠",color:"#58a55c"}})
 ];
+/* which content this copy uses (⚙️ Settings → Content): classroom or adult & farm */
+const PACK=(window.VS&&VS.pack&&VS.pack())||"classroom";
+const STARTERS=PACK==="farm"?STARTERS_F:STARTERS_C;
+const BANK=PACK==="farm"?BANK_F:BANK_C;
 /* makes a timer from a bank item */
 function fromBank(b){const p=JSON.parse(JSON.stringify(b));delete p.g;p.id=uid();p.opts=p.opts||{};return p}
 function presets(){const l=jget("td:timerPresets",null);if(Array.isArray(l))return l;if(Array.isArray(window.TD_TIMERS))return JSON.parse(JSON.stringify(window.TD_TIMERS));return JSON.parse(JSON.stringify(STARTERS))}
@@ -198,6 +309,79 @@ function arcPath(cx,cy,r,a0,a1){if(a1-a0>=Math.PI*2-1e-4)return `M${cx} ${cy-r} 
 function windowSegs(M,O){if(O.count==="all"||!M.segs.length)return M.segs.map((x,i)=>({...x,i}));const n=Math.max(1,+O.count||3);let i=M.cur?M.idx:(M.next?M.segs.indexOf(M.next):M.after?M.segs.length-n:0);i=Math.max(0,Math.min(i,M.segs.length-n));return M.segs.slice(i,i+n).map((x,k)=>({...x,i:i+k}))}
 const PAL=["#5b8def","#f4a340","#46b07a","#e2607a","#9b6fd1","#3bb8c4","#e6c229","#7d8b99","#ef7d4f","#58a55c"];
 
+/* ---------- mowing words and shapes: single-stroke letters on a 4 x 6 grid ---------- */
+const MOWO=[[1,0],[3,0],[4,1],[4,5],[3,6],[1,6],[0,5],[0,1],[1,0]],MOWP=[[0,6],[0,0],[3,0],[4,1],[4,2],[3,3],[0,3]];
+const MOWF={A:[[[0,6],[0,2],[2,0],[4,2],[4,6]],[[0,3.5],[4,3.5]]],B:[[[0,6],[0,0],[3,0],[4,1],[4,2],[3,3],[0,3]],[[3,3],[4,4],[4,5],[3,6],[0,6]]],
+ C:[[[4,1],[3,0],[1,0],[0,1],[0,5],[1,6],[3,6],[4,5]]],D:[[[0,0],[0,6],[3,6],[4,5],[4,1],[3,0],[0,0]]],E:[[[4,0],[0,0],[0,6],[4,6]],[[0,3],[3,3]]],
+ F:[[[4,0],[0,0],[0,6]],[[0,3],[3,3]]],G:[[[4,1],[3,0],[1,0],[0,1],[0,5],[1,6],[3,6],[4,5],[4,3],[2,3]]],H:[[[0,0],[0,6]],[[0,3],[4,3]],[[4,0],[4,6]]],
+ I:[[[1,0],[3,0]],[[2,0],[2,6]],[[1,6],[3,6]]],J:[[[4,0],[4,5],[3,6],[1,6],[0,5]]],K:[[[0,0],[0,6]],[[4,0],[0,3.5]],[[1.2,2.8],[4,6]]],L:[[[0,0],[0,6],[4,6]]],
+ M:[[[0,6],[0,0],[2,3],[4,0],[4,6]]],N:[[[0,6],[0,0],[4,6],[4,0]]],O:[MOWO],P:[MOWP],Q:[MOWO,[[2.5,4.5],[4,6]]],R:[MOWP,[[2,3],[4,6]]],
+ S:[[[4,1],[3,0],[1,0],[0,1],[0,2],[1,3],[3,3],[4,4],[4,5],[3,6],[1,6],[0,5]]],T:[[[0,0],[4,0]],[[2,0],[2,6]]],U:[[[0,0],[0,5],[1,6],[3,6],[4,5],[4,0]]],
+ V:[[[0,0],[2,6],[4,0]]],W:[[[0,0],[1,6],[2,3],[3,6],[4,0]]],X:[[[0,0],[4,6]],[[4,0],[0,6]]],Y:[[[0,0],[2,3],[4,0]],[[2,3],[2,6]]],Z:[[[0,0],[4,0],[0,6],[4,6]]],
+ 0:[MOWO],1:[[[1,1],[2,0],[2,6]],[[1,6],[3,6]]],2:[[[0,1],[1,0],[3,0],[4,1],[4,2],[0,6],[4,6]]],3:[[[0,1],[1,0],[3,0],[4,1],[4,2],[3,3],[1.5,3]],[[3,3],[4,4],[4,5],[3,6],[1,6],[0,5]]],
+ 4:[[[3,6],[3,0],[0,4],[4,4]]],5:[[[4,0],[0,0],[0,3],[3,3],[4,4],[4,5],[3,6],[0,6]]],6:[[[3,0],[1,0],[0,1],[0,5],[1,6],[3,6],[4,5],[4,4],[3,3],[0,3]]],
+ 7:[[[0,0],[4,0],[1.5,6]]],8:[[[1,3],[0,2],[0,1],[1,0],[3,0],[4,1],[4,2],[3,3],[1,3],[0,4],[0,5],[1,6],[3,6],[4,5],[4,4],[3,3]]],
+ 9:[[[4,3],[1,3],[0,2],[0,1],[1,0],[3,0],[4,1],[4,5],[3,6],[1,6]]],"!":[[[2,0],[2,4]],[[2,5.6],[2,6]]],"?":[[[0,1],[1,0],[3,0],[4,1],[4,2],[2,3.5],[2,4.3]],[[2,5.6],[2,6]]],
+ "-":[[[0.5,3],[3.5,3]]],"+":[[[2,1.5],[2,4.5]],[[0.5,3],[3.5,3]]]};
+const MOWSHAPES={
+ heart:()=>[Array.from({length:49},(_,i)=>{const t=i/48*Math.PI*2;return[16*Math.sin(t)**3,-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))]})],
+ star:()=>[Array.from({length:11},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,r=i%2?4:10;return[Math.cos(a)*r,Math.sin(a)*r]})],
+ smile:()=>[Array.from({length:41},(_,i)=>{const a=-Math.PI/2+i/40*Math.PI*2;return[Math.cos(a)*10,Math.sin(a)*10]}),[[-3.5,-4],[-3.5,-1.5]],[[3.5,-4],[3.5,-1.5]],Array.from({length:13},(_,i)=>{const a=Math.PI*(.15+.7*i/12);return[Math.cos(a)*6,Math.sin(a)*6]})],
+ check:()=>[[[0,5],[3,8],[9,1]]],
+ spiral:()=>[Array.from({length:121},(_,i)=>{const a=i/120*Math.PI*6,r=.6+i*.08;return[Math.cos(a)*r,Math.sin(a)*r]})],
+ house:()=>[[[0,10],[0,4],[5,0],[10,4],[10,10],[0,10]],[[4,10],[4,6.5],[6,6.5],[6,10]]],
+ sun:()=>[Array.from({length:25},(_,i)=>{const a=i/24*Math.PI*2;return[Math.cos(a)*5,Math.sin(a)*5]}),...[0,1,2,3,4,5,6,7].map(k=>{const a=k/8*Math.PI*2;return[[Math.cos(a)*7.5,Math.sin(a)*7.5],[Math.cos(a)*10.5,Math.sin(a)*10.5]]})]};
+/* strokes (in lawn pixels) for a word or shape, fitted inside the box */
+function mowStrokes(O,box){let S=[];const what=O.mowArt||"none";
+ if(what==="word"){const word=String(O.mowWord||"HI").toUpperCase().slice(0,10).trim()||"HI";
+  let lines=[word];if(word.length>5){const sp=word.indexOf(" ");if(sp>0)lines=[word.slice(0,sp),word.slice(sp+1).trim()];else{const h=Math.ceil(word.length/2);lines=[word.slice(0,h),word.slice(h)]}}
+  const adv=5.4;lines.forEach((ln,li)=>{let x=0;for(const ch of ln){const g=MOWF[ch];if(g)g.forEach(st=>S.push(st.map(([a,b])=>[x+a,li*8+b])));x+=ch===" "?3:adv}});}
+ else S=(MOWSHAPES[what]||MOWSHAPES.heart)();
+ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;S.forEach(st=>st.forEach(([a,b])=>{x0=Math.min(x0,a);y0=Math.min(y0,b);x1=Math.max(x1,a);y1=Math.max(y1,b)}));
+ const w=Math.max(1,x1-x0),h=Math.max(1,y1-y0),s=Math.min(box.w*.86/w,box.h*.8/h),ox=box.x+(box.w-w*s)/2-x0*s,oy=box.y+(box.h-h*s)/2-y0*s;
+ return{s,strokes:S.map(st=>st.map(([a,b])=>[ox+a*s,oy+b*s])),unit:what==="word"?s:s*1.6}}
+function mowDraw(M,O,X0,Y0,W,H){const g=1-frac(M),run=M.cur&&M.run&&g<1,now=Date.now();
+ const{strokes,unit}=mowStrokes(O,{x:X0,y:Y0,w:W,h:H}),bw=Math.max(5,Math.min(16,unit*1.05));
+ /* one route: cutting strokes plus driving between them (counts half) */
+ const legs=[];let prev=null;strokes.forEach(st=>{if(prev)legs.push({p:[prev,st[0]],cut:false});legs.push({p:st,cut:true});prev=st[st.length-1]});
+ const len=p=>{let d=0;for(let i=1;i<p.length;i++)d+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return d};
+ const wt=legs.map(l=>len(l.p)*(l.cut?1:.5)),tot=wt.reduce((a,b)=>a+b,0)||1;let rem=g*tot;
+ let cutPaths=[],mx=strokes[0][0][0],my=strokes[0][0][1],ang=0;
+ for(let li=0;li<legs.length;li++){const L=legs[li],full=wt[li];const f=full?Math.min(1,rem/full):1;
+  const p=L.p;let d=len(p)*f,out=[p[0]];mx=p[0][0];my=p[0][1];
+  for(let i=1;i<p.length;i++){const sd=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);if(sd>0)ang=Math.atan2(p[i][1]-p[i-1][1],p[i][0]-p[i-1][0]);
+   if(d>=sd){out.push(p[i]);d-=sd;mx=p[i][0];my=p[i][1]}else{const q=[p[i-1][0]+(p[i][0]-p[i-1][0])*(sd?d/sd:0),p[i-1][1]+(p[i][1]-p[i-1][1])*(sd?d/sd:0)];out.push(q);mx=q[0];my=q[1];d=0;break}}
+  if(L.cut&&out.length>1)cutPaths.push(out);rem-=full;if(rem<=0)break}
+ const pth=p=>"M"+p.map(q=>q[0].toFixed(1)+" "+q[1].toFixed(1)).join(" L");
+ let tufts="";for(let y=Y0+10;y<Y0+H;y+=10)for(let x=X0+4+(y/10%2)*4;x<X0+W-3;x+=9)tufts+=`<path d="M${x} ${y} l2 -9 l2 9" stroke="#2b6e36" stroke-width="1.4" fill="none"/>`;
+ const guide=strokes.map(st=>`<path d="${pth(st)}" stroke="#9bd87a" stroke-opacity=".28" stroke-width="${(bw*.5).toFixed(1)}" stroke-dasharray="2 5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`).join("");
+ const cut=cutPaths.map(p=>`<path d="${pth(p)}" stroke="#9bd87a" stroke-width="${bw.toFixed(1)}" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="${pth(p)}" stroke="#b5e69a" stroke-width="${(bw*.35).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity=".6"/>`).join("");
+ const deg=ang*180/Math.PI,left=Math.cos(ang)<-1e-6,k=Math.max(.62,Math.min(1.1,bw/11));
+ const tf=left?`translate(${mx.toFixed(1)} ${my.toFixed(1)}) rotate(${(deg-180).toFixed(1)}) scale(${-k} ${k})`:`translate(${mx.toFixed(1)} ${my.toFixed(1)}) rotate(${deg.toFixed(1)}) scale(${k} ${k})`;
+ const bounce=run?(Math.floor(now/250)%2?.8:-.8):0;
+ const clip=run?[0,1,2].map(j=>{const s=(now/120+j*5)%14;return `<circle cx="${(-18-s).toFixed(1)}" cy="${(-5-((s*7)%9)+bounce).toFixed(1)}" r="1.8" fill="#6fbf4d"/>`}).join(""):"";
+ const mower=`<g transform="${tf}">${clip}<g transform="translate(0 ${bounce})"><path d="M-26 -22 L-12 -6" stroke="#333" stroke-width="3" stroke-linecap="round"/><path d="M-30 -24 h8" stroke="#333" stroke-width="4" stroke-linecap="round"/><rect x="-14" y="-10" width="28" height="14" rx="5" fill="${O.color}"/><rect x="-8" y="-15" width="12" height="7" rx="2" fill="#444"/><circle cx="-9" cy="6" r="5" fill="#222"/><circle cx="10" cy="6" r="5" fill="#222"/><circle cx="-9" cy="6" r="2" fill="#bbb"/><circle cx="10" cy="6" r="2" fill="#bbb"/></g></g>`;
+ return `<rect x="${X0}" y="${Y0}" width="${W}" height="${H}" fill="#3f8f4a"/>${tufts}${guide}${cut}${mower}`}
+/* ---------- 🎨 fills: patterns and moving colors for the timer's colored part ---------- */
+const FILLS={solid:["Solid","🟥"],shine:["Shiny","💎"],rainbow:["Rainbow","🌈"],glitter:["Glitter","✨"],stripes:["Candy stripes","🍬"],dots:["Polka dots","⚪"],galaxy:["Galaxy","🌌"],waves:["Water","🌊"],plaid:["Plaid","🧣"]};
+function shade(h,t){const m=/^#?([0-9a-f]{6})$/i.exec(h||"");if(!m)return h;const n=parseInt(m[1],16),C=[n>>16,n>>8&255,n&255].map(v=>Math.round(t>0?v+(255-v)*t:v*(1+t)));return "#"+C.map(v=>v.toString(16).padStart(2,"0")).join("")}
+function fillFx(html,O){const f=O.fill||"solid",c=O.color;if(f==="solid"||!FILLS[f]||!/^#[0-9a-f]{6}$/i.test(c||""))return html;
+ const t=Date.now()/1000,id="ttf-"+f+"-"+c.slice(1),L=shade(c,.45),D=shade(c,-.3),ang=(t*24)%360,sh=((t*10)%20).toFixed(1);
+ let defs="",css="";
+ if(f==="shine"){defs=`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${L}"/><stop offset="${(.3+.25*Math.sin(t*1.5)).toFixed(2)}" stop-color="#fff"/><stop offset=".6" stop-color="${c}"/><stop offset="1" stop-color="${D}"/></linearGradient>`;css=`linear-gradient(135deg,${L},#fff ${Math.round(30+25*Math.sin(t*1.5))}%,${c} 60%,${D})`}
+ else if(f==="rainbow"){const R=["#ff5e5e","#ffb43d","#ffe14d","#58c96b","#4d96ff","#9b6fd1","#ff5e9b"];defs=`<linearGradient id="${id}" gradientTransform="rotate(${ang.toFixed(0)} .5 .5)">${R.map((x,i)=>`<stop offset="${(i/(R.length-1)).toFixed(2)}" stop-color="${x}"/>`).join("")}</linearGradient>`;css=`linear-gradient(${ang.toFixed(0)}deg,${R.join(",")})`}
+ else if(f==="glitter"){let s="";let seed=Math.floor(t*2);const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280};for(let i=0;i<9;i++)s+=`<circle cx="${(rnd()*16).toFixed(1)}" cy="${(rnd()*16).toFixed(1)}" r="${(.5+rnd()*1.3).toFixed(1)}" fill="${i%3?"#fff":"#ffe680"}" opacity="${(.5+rnd()*.5).toFixed(2)}"/>`;
+  defs=`<pattern id="${id}" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="${c}"/><rect width="16" height="16" fill="${L}" opacity=".25"/>${s}</pattern>`;css=`radial-gradient(circle,#fff 0 1.2px,transparent 2px) ${sh}px 3px/11px 13px,radial-gradient(circle,#ffe680 0 1px,transparent 1.8px) 5px ${sh}px/17px 9px,${c}`}
+ else if(f==="stripes"){defs=`<pattern id="${id}" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45) translate(${sh} 0)"><rect width="14" height="14" fill="${c}"/><rect width="7" height="14" fill="${L}"/></pattern>`;css=`repeating-linear-gradient(45deg,${c} 0 8px,${L} 8px 16px) ${sh}px 0/auto`}
+ else if(f==="dots"){defs=`<pattern id="${id}" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="translate(${(sh/2).toFixed(1)} ${(sh/2).toFixed(1)})"><rect width="14" height="14" fill="${c}"/><circle cx="7" cy="7" r="3" fill="#fff" opacity=".85"/></pattern>`;css=`radial-gradient(circle,rgba(255,255,255,.85) 0 4px,transparent 4.5px) ${sh}px ${sh}px/16px 16px,${c}`}
+ else if(f==="galaxy"){let s="";let seed=Math.floor(t*1.5);const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280};for(let i=0;i<10;i++)s+=`<circle cx="${(rnd()*40).toFixed(1)}" cy="${(rnd()*40).toFixed(1)}" r="${(.3+rnd()*.9).toFixed(1)}" fill="#fff" opacity="${(.4+rnd()*.6).toFixed(2)}"/>`;
+  defs=`<pattern id="${id}" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#1b1442"/><circle cx="10" cy="12" r="14" fill="${c}" opacity=".45"/><circle cx="32" cy="30" r="12" fill="#4d96ff" opacity=".35"/>${s}</pattern>`;css=`radial-gradient(circle at 25% 30%,${c}99,transparent 45%),radial-gradient(circle at 75% 70%,#4d96ff88,transparent 45%),radial-gradient(circle,#fff 0 1px,transparent 1.6px) ${sh}px 0/13px 11px,#1b1442`}
+ else if(f==="waves"){const y=(4+2*Math.sin(t*2)).toFixed(1);defs=`<pattern id="${id}" width="24" height="12" patternUnits="userSpaceOnUse" patternTransform="translate(${sh} 0)"><rect width="24" height="12" fill="${c}"/><path d="M0 ${y} q6 -4 12 0 t12 0" stroke="${L}" stroke-width="2.5" fill="none"/></pattern>`;css=`radial-gradient(ellipse 10px 4px at 50% 100%,transparent 70%,${L} 72% 85%,transparent 87%) ${sh}px 0/20px 10px,${c}`}
+ else if(f==="plaid"){defs=`<pattern id="${id}" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="${c}"/><rect y="7" width="20" height="6" fill="${D}" opacity=".55"/><rect x="7" width="6" height="20" fill="${D}" opacity=".55"/><path d="M0 10 h20 M10 0 v20" stroke="${L}" stroke-width="1"/></pattern>`;css=`linear-gradient(90deg,transparent 7px,${D}88 7px 13px,transparent 13px) 0 0/20px 20px,linear-gradient(transparent 7px,${D}88 7px 13px,transparent 13px) 0 0/20px 20px,${c}`}
+ const re=new RegExp("(fill|stroke)=\"("+c+")\"","gi");
+ let out=html.replace(re,(m,a)=>`${a}="url(#${id})"`).replace(new RegExp("background:\\s*"+c,"gi"),"background:"+css);
+ if(out!==html&&defs)out=`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${defs}</defs></svg>`+out;
+ return out}
 const DRAW={
  wedge(M,O){const R=90,sixty=O.face==="60";const span=sixty?3600:M.total;const f=M.cur?Math.max(0,Math.min(1,M.left/span)):0;const c=colorNow(M,O);
   let ticks="",nums="";const tk=O.ticks==="none"?0:(sixty?60:Math.min(60,Math.max(4,Math.round(M.total/60))));
@@ -235,7 +419,7 @@ const DRAW={
   /* the timer that goes with the First card: a bar, or a small version of another look */
   const k=O.ftTimer||"bar",under=O.ftWhere==="below";
   const tm=!M.cur||k==="none"||k==="ringpic"?"":k==="bar"?`<span class="tt-mini"><i style="width:${(f*100).toFixed(1)}%;background:${colorNow(M,O)}"></i></span>`
-   :`<div class="tt-ftt ${under?"big":""} tt-s-${k}">${(DRAW[k]||DRAW.wedge)(M,Object.assign({},O,{label:false}))}</div>`;
+   :`<div class="tt-ftt ${under?"big":""} tt-s-${k}">${fillFx((DRAW[k]||DRAW.wedge)(M,Object.assign({},O,{label:false})),O)}</div>`;
   const body=`<div class="tt-ft ${under?"under":""}"><div class="tt-c on" data-ed="${M.idx}"><small>${esc(O.w1||"First")}</small>${M.cur?(k==="ringpic"&&M.cur?ringAround(M,O,pic(M.cur.pic),"","card"):pic(M.cur.pic))+`<b>${esc(M.cur.what)}</b>${under&&k!=="bar"?"":tm}`:`<b>Not yet</b>`}</div><div class="tt-arr">➜</div><div class="tt-c" data-ed="${M.next?M.idx+1:""}"><small>${esc(O.w2||"Then")}</small>${M.next?pic(M.next.pic)+`<b>${esc(M.next.what)}</b>`:`${pic("🎉")}<b>All done!</b>`}</div></div>`;
   return under&&k!=="bar"&&tm?`<div class="tt-ftwrap">${body}${tm}</div>`:body},
  tokens(M,O){let n,lit,per=false;const word=O.tokKind==="word"?String(O.tokWord||"").replace(/\s+/g,"").slice(0,30):"";
@@ -280,6 +464,110 @@ const DRAW={
    <circle cx="100" cy="${sy.toFixed(1)}" r="30" fill="${g<.6?"#ffcf3f":"#ff7a3d"}"/>
    ${g>.7?[[30,30],[160,40],[120,22],[60,58]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2" fill="#fff" opacity="${((g-.7)/.3).toFixed(2)}"/>`).join(""):""}
    <path d="M0 150 Q50 136 100 150 T200 148 V200 H0Z" fill="#2b8a4f"/><path d="M0 170 Q60 156 120 172 T200 166 V200 H0Z" fill="#1f6e3d"/></g>`,4)},
+ /* ---------- farm, work and life-skills looks ---------- */
+ mow(M,O){if(O.mowArt&&O.mowArt!=="none")return svgBox(`<rect x="0" y="0" width="200" height="200" rx="22" fill="#cdeefe"/><circle cx="168" cy="26" r="14" fill="#ffcf3f"/><path d="M0 54 h200" stroke="#a4532c" stroke-width="3"/>${[12,40,68,96,124,152,180].map(x=>`<rect x="${x}" y="36" width="6" height="20" fill="#fff" stroke="#c9b79c"/>`).join("")}<path d="M0 42 h200" stroke="#fff" stroke-width="3"/><rect x="12" y="56" width="176" height="128" rx="6" fill="#2b6e36"/>${mowDraw(M,O,14,58,172,124)}`,2);const g=1-frac(M),L=4,X0=14,W=172,Y0=58,LH=31,pos=Math.min(L,g*L),k=Math.min(L-1,Math.floor(pos)),t=pos>=L?1:pos-k,run=M.cur&&M.run&&g<1,now=Date.now();
+  let lanes="",tufts="";
+  for(let i=0;i<L;i++){const y=Y0+i*LH,rtl=i%2===1;
+   const cut=i<k||pos>=L?W:i===k?t*W:0;const cx=rtl?X0+W-cut:X0;
+   lanes+=`<rect x="${X0}" y="${y}" width="${W}" height="${LH}" fill="#3f8f4a"/>`;
+   if(cut>0)lanes+=`<rect x="${cx.toFixed(1)}" y="${y}" width="${cut.toFixed(1)}" height="${LH}" fill="${i%2?"#9bd87a":"#8acb68"}"/>`;
+   for(let x=X0+5;x<X0+W-2;x+=9){const mown=rtl?x>X0+W-cut:x<X0+cut;if(!mown)tufts+=`<path d="M${x} ${y+LH-3} l2 -12 l2 12 M${x+3} ${y+LH-3} l3 -9" stroke="#2b6e36" stroke-width="1.6" fill="none"/>`}}
+  const art=mowArt(O,X0,Y0,W,L*LH);let artG="";
+  if(art){const id="mw"+(++MOWN);let cl="";for(let i=0;i<L;i++){const y=Y0+i*LH,rtl=i%2===1,cut=i<k||pos>=L?W:i===k?t*W:0;if(cut>0)cl+=`<rect x="${(rtl?X0+W-cut:X0).toFixed(1)}" y="${y}" width="${cut.toFixed(1)}" height="${LH}"/>`}
+   artG=`<defs><clipPath id="${id}">${cl||'<rect width="0" height="0"/>'}</clipPath></defs><g clip-path="url(#${id})">${art}</g>`}
+  const lane=pos>=L?L-1:k,rtl=lane%2===1,mx=pos>=L?(rtl?X0:X0+W):(rtl?X0+W-t*W:X0+t*W),my=Y0+lane*LH+LH/2,dir=rtl?-1:1;
+  const mxs=Math.max(X0+18,Math.min(X0+W-18,mx));const bounce=run?(Math.floor(now/250)%2?1:-1):0;
+  const clip=run?[0,1,2].map(j=>{const s=(now/120+j*5)%14;return `<circle cx="${(mxs-dir*(20+s)).toFixed(1)}" cy="${(my-6-((s*7)%9)).toFixed(1)}" r="1.8" fill="#6fbf4d"/>`}).join(""):"";
+  const mower=`<g transform="translate(${mxs.toFixed(1)} ${(my+bounce*.6).toFixed(1)}) scale(${dir*1.35} 1.35)"><path d="M-26 -22 L-12 -6" stroke="#333" stroke-width="3" stroke-linecap="round"/><path d="M-30 -24 h8" stroke="#333" stroke-width="4" stroke-linecap="round"/><rect x="-14" y="-10" width="28" height="14" rx="5" fill="${O.color}"/><rect x="-8" y="-15" width="12" height="7" rx="2" fill="#444"/><circle cx="-9" cy="6" r="5" fill="#222"/><circle cx="10" cy="6" r="5" fill="#222"/><circle cx="-9" cy="6" r="2" fill="#bbb"/><circle cx="10" cy="6" r="2" fill="#bbb"/></g>`;
+  return svgBox(`<rect x="0" y="0" width="200" height="200" rx="22" fill="#cdeefe"/><circle cx="168" cy="26" r="14" fill="#ffcf3f"/><path d="M0 54 h200" stroke="#a4532c" stroke-width="3"/>${[12,40,68,96,124,152,180].map(x=>`<rect x="${x}" y="36" width="6" height="20" fill="#fff" stroke="#c9b79c"/>`).join("")}<path d="M0 42 h200" stroke="#fff" stroke-width="3"/>
+   <rect x="${X0-2}" y="${Y0-2}" width="${W+4}" height="${L*LH+4}" rx="6" fill="#2b6e36"/>${lanes}${artG}${tufts}${clip}${mower}`,2)},
+ power(M,O){const g=1-frac(M),done=M.after||g>=.999,pts=[[30,150],[30,110],[80,110],[80,160],[130,160],[130,120],[100,120],[100,84]];
+  const seg=[];let tot=0;for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(d);tot+=d}
+  let rem=g*tot,sx=pts[0][0],sy=pts[0][1];for(let i=0;i<seg.length;i++){if(rem<=seg[i]){const f=seg[i]?rem/seg[i]:0;sx=pts[i][0]+(pts[i+1][0]-pts[i][0])*f;sy=pts[i][1]+(pts[i+1][1]-pts[i][1])*f;break}rem-=seg[i];sx=pts[i+1][0];sy=pts[i+1][1]}
+  const P=pts.map(p=>p.join(" ")).join(" L"),lit=done?1:g*.35,fl=M.cur&&M.run?(Date.now()/150|0)%2:0;
+  return svgBox(`<rect x="0" y="0" width="200" height="200" rx="22" fill="${done?"#3a3256":"#2a2440"}"/>
+   ${done?`<circle cx="100" cy="52" r="58" fill="#ffe680" opacity=".25"/>${[0,1,2,3,4,5,6,7].map(k=>{const a=k/8*Math.PI*2;return `<path d="M${(100+Math.cos(a)*40).toFixed(1)} ${(52+Math.sin(a)*40).toFixed(1)} L${(100+Math.cos(a)*54).toFixed(1)} ${(52+Math.sin(a)*54).toFixed(1)}" stroke="#ffe680" stroke-width="4" stroke-linecap="round"/>`}).join("")}`:""}
+   <rect x="14" y="146" width="32" height="42" rx="6" fill="#f4f1ea"/><rect x="22" y="156" width="4" height="10" rx="1" fill="#555"/><rect x="34" y="156" width="4" height="10" rx="1" fill="#555"/><circle cx="30" cy="176" r="3" fill="#555"/>
+   <path d="M${P}" fill="none" stroke="#5b5470" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+   <path d="M${P}" fill="none" stroke="${O.color}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" pathLength="100" stroke-dasharray="${(g*100).toFixed(2)} 200"/>
+   ${!done&&g>0?`<path d="M${sx-9} ${sy-9} l6 7 l-4 2 l8 9 l-3 -8 l4 -2z" fill="#fff8b0" transform="rotate(${fl?15:-10} ${sx} ${sy})"/><circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${fl?7:5}" fill="#fff8b0" opacity=".9"/>`:""}
+   <rect x="90" y="78" width="20" height="10" rx="2" fill="#9a9a9a"/><rect x="88" y="70" width="24" height="10" rx="3" fill="#b5b5b5"/>
+   <path d="M100 18 a26 26 0 0 1 16 46 v6 h-32 v-6 a26 26 0 0 1 16 -46z" fill="#ffe680" fill-opacity="${lit.toFixed(2)}" stroke="#ddd" stroke-width="3"/><path d="M93 62 v-16 l7 6 l7 -6 v16" fill="none" stroke="${done?"#e6a700":"#aaa"}" stroke-width="2"/>`,2)},
+ charge(M,O){const g=1-frac(M),done=M.after||g>=.999,pct=Math.round(g*100),H=118,h=H*g,fl=M.cur&&M.run?(Date.now()/400|0)%2:1;
+  return svgBox(`<rect x="58" y="10" width="84" height="160" rx="16" fill="#1d1626"/><rect x="66" y="24" width="68" height="132" rx="6" fill="#f4f4f8"/><rect x="88" y="15" width="24" height="4" rx="2" fill="#555"/>
+   <rect x="80" y="36" width="40" height="${H}" rx="6" fill="none" stroke="#999" stroke-width="3"/><rect x="92" y="31" width="16" height="6" rx="2" fill="#999"/>
+   <rect x="83" y="${(36+3+(H-6)*(1-g)).toFixed(1)}" width="34" height="${((H-6)*g).toFixed(1)}" rx="4" fill="${g<.2?"#e2453c":g<.5?"#f2b33d":O.color}"/>
+   ${done?`<path d="M88 96 l9 10 l17 -22" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`:`<path d="M104 64 l-14 30 h10 l-6 24 l16 -32 h-10 l6 -22z" fill="#fff" stroke="#1d1626" stroke-width="2" opacity="${fl?1:.55}"/>`}
+   <text x="100" y="166" text-anchor="middle" font-size="9" font-family="sans-serif" fill="#1d1626" font-weight="700">${done?"Full!":pct+"%"}</text>
+   <path d="M100 170 V182 q0 14 -30 14 H10" fill="none" stroke="#333" stroke-width="5"/><rect x="94" y="170" width="12" height="10" rx="2" fill="#555"/>`,2)},
+ bucket(M,O){const g=1-frac(M),done=M.after||g>=.999,run=M.cur&&M.run&&!done,lv=g,top=86,bot=180,lvY=bot-(bot-top-8)*lv,off=(Date.now()/60)%16;
+  return svgBox(`<rect x="20" y="20" width="16" height="170" rx="4" fill="#8a6d4b"/><path d="M36 34 h54 a10 10 0 0 1 10 10 v12" fill="none" stroke="#7d8b99" stroke-width="12" stroke-linecap="round"/><rect x="62" y="20" width="8" height="10" rx="2" fill="#e2453c"/><rect x="52" y="16" width="28" height="6" rx="3" fill="#e2453c"/>
+   ${run?`<line x1="100" y1="64" x2="100" y2="${lvY.toFixed(1)}" stroke="#5cc4f0" stroke-width="8" stroke-dasharray="10 6" stroke-dashoffset="${(-off).toFixed(1)}" stroke-linecap="round"/><circle cx="88" cy="${(lvY-4).toFixed(1)}" r="3" fill="#5cc4f0"/><circle cx="113" cy="${(lvY-6).toFixed(1)}" r="2.5" fill="#5cc4f0"/>`:""}
+   <defs><clipPath id="bkC"><path d="M58 ${top} L68 ${bot} H132 L142 ${top}Z"/></clipPath></defs>
+   <g clip-path="url(#bkC)"><rect x="50" y="${lvY.toFixed(1)}" width="100" height="${(bot-lvY+2).toFixed(1)}" fill="${O.color}"/><path d="M50 ${lvY.toFixed(1)} q12 -4 25 0 t25 0 t25 0 t25 0" fill="#fff" opacity=".35"/></g>
+   <path d="M58 ${top} L68 ${bot} H132 L142 ${top}" fill="none" stroke="#5a6675" stroke-width="6" stroke-linejoin="round"/><path d="M58 ${top} q42 -50 84 0" fill="none" stroke="#5a6675" stroke-width="3"/>
+   <path d="M62 120 h76 M65 150 h70" stroke="#5a6675" stroke-width="2" opacity=".5"/>${done?`<text x="100" y="140" text-anchor="middle" font-size="22" font-family="sans-serif" fill="#fff" font-weight="700">Full!</text>`:""}`,2)},
+ hay(M,O){const g=1-frac(M),n=6,pos=[[30,150],[86,150],[142,150],[58,112],[114,112],[86,74]],f=g*n,have=Math.floor(f+1e-9),part=f-have;
+  const bale=(x,y,o)=>`<g transform="translate(${x} ${y.toFixed(1)})" opacity="${o}"><rect width="56" height="38" rx="6" fill="#e9c46a" stroke="#c99a2e" stroke-width="3"/><path d="M4 12 h48 M4 26 h48" stroke="#c99a2e" stroke-width="1.5" opacity=".7"/><path d="M14 0 v38 M42 0 v38" stroke="#8a5a1e" stroke-width="3"/>${[6,20,34,48].map(x=>`<path d="M${x} 6 l3 4 M${x+4} 30 l-2 4" stroke="#c99a2e" stroke-width="1.5"/>`).join("")}</g>`;
+  let s="";for(let i=0;i<Math.min(n,have);i++)s+=bale(pos[i][0],pos[i][1],1);
+  if(have<n&&M.cur){const [x,y]=pos[have];s+=bale(x,6+(y-6)*part,.35+.65*part)}
+  return svgBox(`<rect x="0" y="0" width="200" height="200" rx="22" fill="#cdeefe"/><rect x="0" y="188" width="200" height="12" fill="#7cc576"/><rect x="0" y="186" width="200" height="4" fill="#5c9f55"/>${have<n?pos.slice(have).map(([x,y])=>`<rect x="${x}" y="${y}" width="56" height="38" rx="6" fill="none" stroke="#9aa" stroke-width="2" stroke-dasharray="5 4"/>`).join(""):""}${s}`,2)},
+ /* ---------- grow a ___ (corn, sunflower, tomato, carrot, pumpkin, apple tree, tulips, beanstalk) ---------- */
+ crops(M,O){const g=1-frac(M),done=M.after||g>=.999,w=O.growWhat||"corn",sky=`<rect x="0" y="0" width="200" height="200" rx="22" fill="#cdeefe"/><circle cx="30" cy="28" r="14" fill="#ffcf3f"/>`;
+  const soil=`<path d="M0 168 h200 v20 a12 12 0 0 1 -12 12 h-176 a12 12 0 0 1 -12 -12z" fill="#8a5a3c"/>`,G=(i,n)=>Math.max(0,Math.min(1,g*1.12-i*.12/n));
+  const leaf=(x,y,s,c)=>`<path d="M${x} ${y.toFixed(1)} q${s*20} -4 ${s*26} -20 q${-s*16} 4 ${-s*26} 14z" fill="${c||"#3f9a4f"}"/>`;
+  const stem=(x,top,c,wd)=>`<path d="M${x} 168 V${top.toFixed(1)}" stroke="${c||"#2f7d3f"}" stroke-width="${wd||5}" stroke-linecap="round"/>`;
+  let art="";
+  if(w==="sunflower"){[50,100,150].forEach((x,i)=>{const gi=G(i,3),h=10+120*gi,top=168-h;art+=stem(x,top,"#3f8f4a",6)+(gi>.3?leaf(x,168-h*.4,-1):"")+(gi>.55?leaf(x,168-h*.65,1):"");
+   art+=done?Array.from({length:12},(_,k)=>{const a=k/12*Math.PI*2;return `<ellipse cx="${(x+Math.cos(a)*15).toFixed(1)}" cy="${(top+Math.sin(a)*15).toFixed(1)}" rx="9" ry="5" transform="rotate(${(a*180/Math.PI).toFixed(0)} ${(x+Math.cos(a)*15).toFixed(1)} ${(top+Math.sin(a)*15).toFixed(1)})" fill="#ffcf3f"/>`}).join("")+`<circle cx="${x}" cy="${top.toFixed(1)}" r="11" fill="#7a4a1e"/>`
+    :`<ellipse cx="${x}" cy="${(top-4).toFixed(1)}" rx="${(4+5*gi).toFixed(1)}" ry="${(5+6*gi).toFixed(1)}" fill="#6fbf4d"/>`})}
+  else if(w==="tomato"){[60,140].forEach((x,i)=>{const gi=G(i,2),h=10+110*gi,top=168-h;art+=`<path d="M${x-14} 168 V${top}" stroke="#a4532c" stroke-width="3"/>`+stem(x,top,"#3f8f4a",5);
+   [.3,.5,.7,.88].forEach((p,j)=>{if(gi>p-.1)art+=leaf(x,168-h*p,j%2?1:-1,"#4caf50")});
+   [[.45,-14],[.62,13],[.8,-10],[.35,12]].forEach(([p,dx],j)=>{if(gi>p+.05){const r=3+5*Math.min(1,(gi-p)/.4);art+=`<circle cx="${x+dx}" cy="${(168-h*p+8).toFixed(1)}" r="${r.toFixed(1)}" fill="${done?"#e2453c":gi>.85?"#f4a340":"#8acb68"}"/>`}})})}
+  else if(w==="carrot"){art=`<rect x="0" y="120" width="200" height="80" rx="0" fill="#8a5a3c"/><path d="M0 120 h200" stroke="#6e452c" stroke-width="3"/>`;[45,100,155].forEach((x,i)=>{const gi=G(i,3),L=8+50*gi;
+   art+=`<path d="M${x-7*gi-2} 122 L${x} ${(122+L).toFixed(1)} L${x+7*gi+2} 122Z" fill="#f4823c"/>`+[ -1,0,1].map(s=>`<path d="M${x} 120 q${s*12} ${(-20*gi-6).toFixed(1)} ${s*6} ${(-36*gi-8).toFixed(1)}" stroke="#3f9a4f" stroke-width="4" fill="none" stroke-linecap="round"/>`).join("")+(done?`<path d="M${x-5} 135 h6 M${x-3} 148 h5" stroke="#c8622a" stroke-width="2"/>`:"")});return svgBox(sky+art,2)}
+  else if(w==="pumpkin"){const gi=G(0,1),r=6+30*gi;art=`<path d="M10 166 q40 -20 80 -6 t90 -10" stroke="#3f8f4a" stroke-width="4" fill="none"/>`+leaf(40,160,1,"#4caf50")+leaf(150,156,-1,"#4caf50")+
+   `<g transform="translate(100 ${(168-r*.8).toFixed(1)})"><ellipse rx="${(r*1.25).toFixed(1)}" ry="${(r*.85).toFixed(1)}" fill="${done?"#f4823c":gi>.7?"#f4a340":"#8acb68"}"/><ellipse rx="${(r*.5).toFixed(1)}" ry="${(r*.85).toFixed(1)}" fill="none" stroke="${done?"#d9651f":"#6fae50"}" stroke-width="2"/><path d="M0 ${(-r*.8).toFixed(1)} q2 -8 7 -11" stroke="#6e452c" stroke-width="4" fill="none"/></g>`}
+  else if(w==="apple"){const gi=G(0,1),th=20+50*gi,cr=12+48*gi,cy=168-th-cr*.6;art=`<path d="M96 168 V${(168-th).toFixed(1)} h8 V168z" fill="#8a5a3c"/><circle cx="100" cy="${cy.toFixed(1)}" r="${cr.toFixed(1)}" fill="#4caf50"/><circle cx="${(100-cr*.55).toFixed(1)}" cy="${(cy+cr*.2).toFixed(1)}" r="${(cr*.6).toFixed(1)}" fill="#43a047"/><circle cx="${(100+cr*.55).toFixed(1)}" cy="${(cy+cr*.15).toFixed(1)}" r="${(cr*.62).toFixed(1)}" fill="#43a047"/>`;
+   if(gi>.6)[[-30,-10],[20,-25],[-5,15],[32,8],[-18,-34],[8,-2]].forEach(([dx,dy])=>{art+=`<circle cx="${100+dx*cr/60}" cy="${(cy+dy*cr/60).toFixed(1)}" r="5" fill="${done?"#e2453c":"#b8d96a"}"/>`})}
+  else if(w==="tulips"){const C=["#e2453c","#f2b33d","#d81b60","#9b6fd1","#ff8a5c"];[30,65,100,135,170].forEach((x,i)=>{const gi=G(i,5),h=10+90*gi,top=168-h;art+=stem(x,top,"#3f8f4a",4)+(gi>.4?leaf(x,168-h*.35,i%2?1:-1):"");
+   art+=done?`<path d="M${x-11} ${top} q0 -18 11 -20 q11 2 11 20 l-5 -7 l-6 7 l-6 -7z" fill="${C[i]}"/>`:`<ellipse cx="${x}" cy="${(top-4).toFixed(1)}" rx="${(3+4*gi).toFixed(1)}" ry="${(4+6*gi).toFixed(1)}" fill="${gi>.8?C[i]:"#6fbf4d"}"/>`})}
+  else if(w==="beanstalk"){const gi=G(0,1),top=168-138*gi;let d="M100 168";for(let y=168,k=0;y>top;y-=12,k++)d+=` Q${k%2?118:82} ${y-6} 100 ${Math.max(top,y-12)}`;
+   art=`<ellipse cx="60" cy="24" rx="30" ry="10" fill="#fff"/><ellipse cx="150" cy="20" rx="34" ry="11" fill="#fff"/>`+(done?`<g transform="translate(100 20)"><ellipse cx="0" cy="22" rx="46" ry="12" fill="#fff"/><rect x="-22" y="-2" width="44" height="22" fill="#b9a6e0"/><rect x="-30" y="-12" width="12" height="32" fill="#9b6fd1"/><rect x="18" y="-12" width="12" height="32" fill="#9b6fd1"/><path d="M-30 -12 l6 -10 l6 10 M18 -12 l6 -10 l6 10" fill="#5b3c88"/><rect x="-5" y="8" width="10" height="12" rx="5" fill="#5b3c88"/></g>`:"")+
+    `<path d="${d}" stroke="#2f7d3f" stroke-width="8" fill="none" stroke-linecap="round"/>`;for(let y=150;y>top+10;y-=24)art+=leaf(100,y,(y/24|0)%2?1:-1,"#4caf50")}
+  else{const xs=[30,65,100,135,170];art=xs.map((x,i)=>{const gi=G(i,5),h=8+112*gi,top=168-h;
+   const lv=[.35,.6,.82].filter(p=>gi>p-.15).map((p,j)=>leaf(x,168-h*p,j%2?1:-1)).join("");
+   const cob=done?`<g transform="translate(${x+6} ${(168-h*.55).toFixed(1)}) rotate(20)"><ellipse rx="7" ry="16" fill="#ffcf3f" stroke="#d9a400" stroke-width="1.5"/><path d="M-6 6 q-6 -12 0 -22 M6 6 q6 -12 0 -22" stroke="#6fbf4d" stroke-width="3" fill="none"/></g>`:"";
+   const tassel=gi>.85?`<path d="M${x} ${top.toFixed(1)} l-6 -10 M${x} ${top.toFixed(1)} l0 -12 M${x} ${top.toFixed(1)} l6 -10" stroke="#d9a400" stroke-width="2"/>`:"";
+   return stem(x,top)+lv+tassel+cob}).join("")}
+  return svgBox(sky+soil+[30,65,100,135,170].map(x=>`<ellipse cx="${x}" cy="170" rx="13" ry="4" fill="#6e452c"/>`).join("")+art,2)},
+ /* ---------- pets: feed, nap or bath time ---------- */
+ pet(M,O){const g=1-frac(M),done=M.after||g>=.999,run=M.cur&&M.run&&!done,now=Date.now(),pe=O.pet||"🐶",doing=O.petDo||"feed";
+  const P=(x,y,s,extra)=>/^(https?:|data:image)/.test(pe)?`<image href="${esc(pe)}" x="${x-s/2}" y="${y-s/2}" width="${s}" height="${s}" ${extra||""}/>`:`<text x="${x}" y="${y}" font-size="${s}" text-anchor="middle" dominant-baseline="central" ${extra||""}>${esc(pe)}</text>`;
+  const hearts=done?[[-34,-38],[0,-52],[34,-38]].map(([dx,dy],k)=>`<text x="${120+dx}" y="${100+dy}" font-size="18" text-anchor="middle">❤️</text>`).join(""):"";
+  const hop=run?((now/300|0)%2?-3:0):0;
+  if(doing==="nap"){const night=1-g;const sx=40+120*g,sy=70-40*Math.sin(g*Math.PI);
+   return svgBox(`<rect x="0" y="0" width="200" height="200" rx="22" fill="${done?"#fff3d6":"#3a3256"}"/><rect x="24" y="16" width="70" height="56" rx="6" fill="${done?"#8fd3ff":"#1d1d3a"}" stroke="#c9b79c" stroke-width="5"/><path d="M59 16 v56 M24 44 h70" stroke="#c9b79c" stroke-width="3"/>
+    ${done?`<circle cx="59" cy="40" r="11" fill="#ffcf3f"/>`:`<circle cx="${(30+58*g).toFixed(1)}" cy="${(40-10*Math.sin(g*Math.PI)).toFixed(1)}" r="9" fill="#fff4b0"/><circle cx="${(34+58*g).toFixed(1)}" cy="${(37-10*Math.sin(g*Math.PI)).toFixed(1)}" r="8" fill="#1d1d3a"/>`}
+    <rect x="0" y="150" width="200" height="50" fill="${done?"#e9c79c":"#5a4a6e"}"/><ellipse cx="110" cy="160" rx="70" ry="22" fill="${done?"#e2607a":"#7d5a8a"}"/><ellipse cx="110" cy="152" rx="56" ry="14" fill="${done?"#f4a3b3":"#9b7aa8"}"/>
+    ${P(110,done?118:136,done?60:52,done?"":`transform="rotate(${-15} 110 136)" opacity=".95"`)}
+    ${done?`<text x="110" y="70" font-size="16" text-anchor="middle" font-family="sans-serif" font-weight="700" fill="#5b3c88">Awake!</text>`:[0,1,2].map(k=>{const s=((now/900+k/3)%1);return `<text x="${140+s*30+k*4}" y="${120-s*50}" font-size="${12+s*10}" fill="#fff" opacity="${(1-s).toFixed(2)}" font-family="sans-serif" font-weight="700">z</text>`}).join("")}`,2)}
+  if(doing==="bath"){const dirt=[[-16,-8],[14,6],[-6,14],[18,-14],[0,-2]].map(([dx,dy],k)=>{const o=Math.max(0,Math.min(1,(1-g)*1.2-k*.05));return o>0?`<circle cx="${100+dx}" cy="${84+dy}" r="6" fill="#8a5a3c" opacity="${(o*.85).toFixed(2)}"/>`:""}).join("");
+   const bub=[0,1,2,3,4,5].map(k=>{const s=run?((now/1400+k/6)%1):k/6;return `<circle cx="${50+k*20+Math.sin(s*6+k)*6}" cy="${(130-s*90).toFixed(1)}" r="${4+(k%3)*2}" fill="#fff" stroke="#9fd8ff" opacity="${(1-s*.8).toFixed(2)}"/>`}).join("");
+   return svgBox(`<rect x="0" y="0" width="200" height="200" rx="22" fill="#e8f6f3"/><path d="M0 0 h200 v150 h-200z" fill="#dff3ff"/>${P(100,84,84)}${dirt}<path d="M18 120 h164 v20 q0 40 -40 40 h-84 q-40 0 -40 -40z" fill="#fff" stroke="#9fb3c8" stroke-width="4"/><path d="M22 124 h156" stroke="#5cc4f0" stroke-width="8"/>${[40,70,100,130,160].map(x=>`<circle cx="${x}" cy="120" r="12" fill="#fff" stroke="#cfe9f7"/>`).join("")}${bub}<path d="M50 180 v14 M150 180 v14" stroke="#9fb3c8" stroke-width="6" stroke-linecap="round"/>${done?`<text x="40" y="44" font-size="22">✨</text><text x="150" y="60" font-size="18">✨</text>`:""}`,2)}
+  const fill=g,fy=168-24*fill;
+  return svgBox(`<rect x="0" y="0" width="200" height="200" rx="22" fill="#fff3d6"/><rect x="0" y="150" width="200" height="50" fill="#e9c79c"/><path d="M0 150 h200" stroke="#c9a27a" stroke-width="3"/>
+   ${P(done?96:60,done?112+hop:110+hop,done?64:70,done?`transform="rotate(12 96 112)"`:"")}
+   <defs><clipPath id="pbC"><path d="M100 140 h80 l-8 34 h-64z"/></clipPath></defs><g clip-path="url(#pbC)"><rect x="96" y="${fy.toFixed(1)}" width="90" height="40" fill="#a0683c"/>${fill>.15?[0,1,2,3,4,5,6].map(k=>`<circle cx="${110+k*10}" cy="${(fy+2+(k%2)*3).toFixed(1)}" r="4" fill="#7d4f2c"/>`).join(""):""}</g>
+   <path d="M100 140 h80 l-8 34 h-64z" fill="none" stroke="${O.color}" stroke-width="6" stroke-linejoin="round"/><text x="140" y="164" text-anchor="middle" font-size="9" font-family="sans-serif" font-weight="700" fill="${O.color}">FOOD</text>
+   ${run&&!done?`<path d="M${(140+((now/80)%10)-5).toFixed(1)} 40 v${(fy-48).toFixed(1)}" stroke="#7d4f2c" stroke-width="5" stroke-dasharray="3 7" stroke-linecap="round"/><rect x="122" y="18" width="36" height="24" rx="4" fill="#5b8def"/><text x="140" y="34" text-anchor="middle" font-size="8" fill="#fff" font-family="sans-serif" font-weight="700">FOOD</text>`:""}${hearts}`,2)},
+ washer(M,O){const g=1-frac(M),done=M.after||g>=.999,run=M.cur&&M.run&&!done,ang=run?(Date.now()/4)%360:0,r=42,C=2*Math.PI*(r+9);
+  const clothes=[["#e2453c",0],["#5b8def",120],["#f2b33d",240]].map(([c,a])=>{const t=(a+ang)*Math.PI/180;return `<circle cx="${(100+Math.cos(t)*18).toFixed(1)}" cy="${(112+Math.sin(t)*18).toFixed(1)}" r="13" fill="${c}"/>`}).join("");
+  const bub=run?[0,1,2,3].map(j=>{const s=((Date.now()/40+j*25)%100)/100;return `<circle cx="${80+j*13}" cy="${(140-s*55).toFixed(1)}" r="${3+j%2*2}" fill="#fff" opacity="${(1-s).toFixed(2)}"/>`}).join(""):"";
+  return svgBox(`<rect x="28" y="10" width="144" height="182" rx="14" fill="#f4f4f8" stroke="#c7c7d1" stroke-width="3"/><rect x="28" y="10" width="144" height="34" rx="14" fill="#e3e3ea"/><rect x="40" y="20" width="44" height="12" rx="4" fill="#1d1626"/><circle cx="148" cy="27" r="9" fill="#c7c7d1"/><circle cx="126" cy="27" r="5" fill="${run?"#2bb673":done?O.color:"#999"}"/>
+   <circle cx="100" cy="112" r="${r+9}" fill="none" stroke="#e3e3ea" stroke-width="8"/><circle cx="100" cy="112" r="${r+9}" fill="none" stroke="${O.color}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(C*g).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 100 112)"/>
+   <circle cx="100" cy="112" r="${r}" fill="#9fd8ff" stroke="#7d8b99" stroke-width="5"/><defs><clipPath id="wsC"><circle cx="100" cy="112" r="${r-3}"/></clipPath></defs><g clip-path="url(#wsC)">${clothes}<rect x="50" y="${done?160:130}" width="100" height="40" fill="#5cc4f0" opacity=".55"/>${bub}</g>
+   ${done?`<path d="M82 112 l12 12 l24 -26" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`:""}<path d="M74 92 a32 32 0 0 1 20 -12" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/>`,2)},
  pizza(M,O){const n=Math.max(2,Math.min(16,+O.slices||8)),left=M.after?0:M.cur?Math.ceil(frac(M)*n-1e-9):n,R=86;
   let sl="";for(let k=0;k<n;k++){const a0=k/n*Math.PI*2,a1=(k+1)/n*Math.PI*2;if(k<left){sl+=`<path d="${arcPath(100,100,R,a0,a1)}" fill="#f2b33d" stroke="#c97b20" stroke-width="2"/>`;
     const[px,py]=polar(100,100,R*.6,(a0+a1)/2);sl+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${Math.max(4,30/n+3).toFixed(1)}" fill="#c0392b"/>`}
@@ -293,6 +581,17 @@ const DRAW={
 /* a ring timer drawn around a picture */
 function ringAround(M,O,picHtml,time,size){const R=88,f=frac(M),c=colorNow(M,O),C=2*Math.PI*R,shown=O.dir==="fill"?1-f:f;
  return `<div class="tt-rp ${size||""}">${svgBox(`<circle cx="100" cy="100" r="${R}" fill="#fff" stroke="rgba(127,127,127,.22)" stroke-width="14"/><circle cx="100" cy="100" r="${R}" fill="none" stroke="${c}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${(C*(1-shown)).toFixed(2)}" transform="rotate(-90 100 100)"/>`,4)}<div class="tt-rpin">${picHtml}${time?`<b class="tt-rpt">${time}</b>`:""}</div></div>`}
+/* lawn art for the mower: a word or a shape mown into the grass */
+let MOWN=0;
+function mowArt(O,x,y,w,h){const a=O.mowArt||"none";if(a==="none")return "";const cx=x+w/2,cy=y+h/2,C="#e9fbc4",S=`fill="none" stroke="${C}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"`;
+ if(a==="word"){const s=String(O.mowWord||"HI").toUpperCase().slice(0,10),fs=Math.min(78,(w-14)/(Math.max(1,s.length)*.68));return `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="${fs.toFixed(1)}" fill="${C}" stroke="#d2f09a" stroke-width="1.5">${esc(s)}</text>`}
+ if(a==="heart")return `<path d="M${cx} ${cy+44} C${cx-70} ${cy-6} ${cx-40} ${cy-62} ${cx} ${cy-26} C${cx+40} ${cy-62} ${cx+70} ${cy-6} ${cx} ${cy+44}Z" fill="${C}"/>`;
+ if(a==="star"){let d="";for(let i=0;i<10;i++){const r=i%2?22:54,an=i*Math.PI/5;d+=(i?"L":"M")+(cx+r*Math.sin(an)).toFixed(1)+" "+(cy+6-r*Math.cos(an)).toFixed(1)}return `<path d="${d}Z" fill="${C}"/>`}
+ if(a==="smile")return `<circle cx="${cx}" cy="${cy}" r="48" ${S}/><circle cx="${cx-17}" cy="${cy-14}" r="7" fill="${C}"/><circle cx="${cx+17}" cy="${cy-14}" r="7" fill="${C}"/><path d="M${cx-26} ${cy+10} Q${cx} ${cy+38} ${cx+26} ${cy+10}" ${S}/>`;
+ if(a==="sun")return `<circle cx="${cx}" cy="${cy}" r="24" fill="${C}"/>${[0,1,2,3,4,5,6,7].map(k=>{const an=k*Math.PI/4;return `<path d="M${(cx+Math.cos(an)*34).toFixed(1)} ${(cy+Math.sin(an)*34).toFixed(1)} L${(cx+Math.cos(an)*52).toFixed(1)} ${(cy+Math.sin(an)*52).toFixed(1)}" ${S}/>`}).join("")}`;
+ if(a==="check")return `<path d="M${cx-46} ${cy+2} L${cx-14} ${cy+34} L${cx+48} ${cy-34}" fill="none" stroke="${C}" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>`;
+ if(a==="spiral"){let d="";for(let i=0;i<=120;i++){const an=i/120*Math.PI*6,r=4+i*.4;d+=(i?"L":"M")+(cx+r*Math.cos(an)).toFixed(1)+" "+(cy+r*Math.sin(an)).toFixed(1)}return `<path d="${d}" ${S}/>`}
+ return ""}
 function svgBox(inner,pad){return `<svg class="tt-svg" viewBox="${-pad} ${-pad} ${200+pad*2} ${200+pad*2}" aria-hidden="true">${inner}</svg>`}
 function empty(t){return `<div class="tt-empty">${esc(t)}</div>`}
 
@@ -302,7 +601,7 @@ function view(P,M,O){
  const dig=O.digits&&!["digital","ring","words"].includes(P.style)&&M.cur?`<div class="tt-dig">${mmss(M.left)} <small>left</small></div>`:"";
  const nx=O.next&&!["firstthen","steps","timeline"].includes(P.style)&&M.next&&M.cur?`<div class="tt-next">Next: ${pic(M.next.pic)} ${esc(M.next.what)}${M.kind==="day"?" at "+nice(M.next.a):""}</div>`:"";
  const held=M.held?`<div class="tt-held">✅ Done? Tap <b>Next step</b>.</div>`:"";
- return `${top}<div class="tt-main tt-s-${P.style}">${(DRAW[P.style]||DRAW.wedge)(M,O)}</div>${dig}${held}${nx}`}
+ return `${top}<div class="tt-main tt-s-${P.style}">${fillFx((DRAW[P.style]||DRAW.wedge)(M,O),O)}</div>${dig}${held}${nx}`}
 
 /* ---------- words: font, size, color, capitals ---------- */
 const FONTS={round:["Rounded","Fredoka,Nunito,sans-serif",""],easy:["Easy to read","Lexend,Nunito,sans-serif","Lexend:wght@500;700"],
@@ -321,12 +620,52 @@ function ding(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)(
 function say(t){try{if(t&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(t);u.rate=.95;speechSynthesis.cancel();speechSynthesis.speak(u)}}catch(e){}}
 
 /* ---------- mount a timer into a box ---------- */
+/* ---------- ✨ sensory effects: a moving layer behind any timer (it lives outside the
+   part that redraws every half second, so the motion stays smooth) ---------- */
+const FX={none:["None","🚫"],breathe:["Breathing glow","🫁"],bubbles:["Bubbles","🫧"],ripples:["Water ripples","💧"],lava:["Lava lamp","🌋"],rainbow:["Rainbow shimmer","🌈"],
+ stars:["Twinkling stars","✨"],fireflies:["Fireflies","🪲"],snow:["Snow","❄️"],petals:["Falling petals","🌸"],leaves:["Falling leaves","🍂"],butterflies:["Butterflies","🦋"],hearts:["Floating hearts","💗"]};
+function fxHTML(O){const k=O.fx||"none";if(!FX[k]||k==="none")return "";
+ const spd={calm:1.6,normal:1,lively:.55}[O.fxSpeed||"normal"]||1,amt={few:.5,some:1,lots:1.7}[O.fxAmt||"some"]||1;
+ let seed=7;const R=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
+ const N=n=>Math.max(3,Math.round(n*amt)),sp=(cls,st,inner)=>`<span class="${cls}" style="${st}">${inner||""}</span>`;
+ const hue=()=>Math.round(R()*360);let h="";
+ if(k==="bubbles")for(let i=0;i<N(16);i++){const s=12+R()*38;h+=sp("fxb",`left:${(R()*96).toFixed(1)}%;width:${s.toFixed(0)}px;height:${s.toFixed(0)}px;--h:${hue()};animation-duration:${((7+R()*7)*spd).toFixed(1)}s,${((2+R()*2)*spd).toFixed(1)}s;animation-delay:-${(R()*14).toFixed(1)}s,-${(R()*3).toFixed(1)}s`)}
+ else if(k==="stars")for(let i=0;i<N(30);i++)h+=sp("fxs",`left:${(R()*98).toFixed(1)}%;top:${(R()*96).toFixed(1)}%;font-size:${(8+R()*16).toFixed(0)}px;animation-duration:${((1.5+R()*3)*spd).toFixed(1)}s;animation-delay:-${(R()*4).toFixed(1)}s`,"✦");
+ else if(k==="fireflies")for(let i=0;i<N(18);i++)h+=sp("fxf",`left:${(R()*96).toFixed(1)}%;top:${(R()*92).toFixed(1)}%;--dx:${((R()-.5)*160).toFixed(0)}px;--dy:${((R()-.5)*120).toFixed(0)}px;animation-duration:${((5+R()*6)*spd).toFixed(1)}s,${((1.2+R()*2)*spd).toFixed(1)}s;animation-delay:-${(R()*10).toFixed(1)}s,-${(R()*3).toFixed(1)}s`);
+ else if(["snow","petals","leaves","hearts","butterflies"].includes(k)){const E={snow:"",petals:"🌸",leaves:"🍂",hearts:"💗",butterflies:"🦋"}[k],up=k==="hearts"||k==="butterflies";
+  for(let i=0;i<N(k==="snow"?36:14);i++){const s=k==="snow"?4+R()*8:16+R()*16;h+=sp(`fxd ${k==="snow"?"fxsn":""} ${up?"up":""} ${k==="butterflies"?"bf":""}`,`left:${(R()*96).toFixed(1)}%;font-size:${s.toFixed(0)}px;width:${k==="snow"?s.toFixed(0)+"px":"auto"};height:${k==="snow"?s.toFixed(0)+"px":"auto"};--sw:${((R()-.5)*120).toFixed(0)}px;--rot:${(R()*720-360).toFixed(0)}deg;animation-duration:${((k==="snow"?6:9)+R()*7)*spd}s;animation-delay:-${(R()*16).toFixed(1)}s`,E)}}
+ else if(k==="lava")for(let i=0;i<N(6);i++){const s=30+R()*30;h+=sp("fxl",`left:${(R()*70).toFixed(0)}%;width:${s.toFixed(0)}%;padding-top:${s.toFixed(0)}%;--h:${hue()};--dx:${((R()-.5)*60).toFixed(0)}%;animation-duration:${((10+R()*10)*spd).toFixed(1)}s;animation-delay:-${(R()*20).toFixed(1)}s`)}
+ else if(k==="ripples")for(let i=0;i<4;i++)h+=sp("fxr",`animation-duration:${(8*spd).toFixed(1)}s;animation-delay:-${(i*2*spd).toFixed(1)}s`);
+ else if(k==="rainbow")h=sp("fxrb",`animation-duration:${(12*spd).toFixed(1)}s`);
+ else if(k==="breathe")h=sp("fxbr","");
+ return `<div class="tt-fx fx-${k}" aria-hidden="true">${h}</div>`}
+const fxCss=document.createElement("style");fxCss.textContent=`
+.tt{position:relative}.tt>.tt-view,.tt>.tt-ctl{position:relative;z-index:1}
+.tt-fx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;border-radius:inherit}
+.tt-fx span{position:absolute;display:block;will-change:transform,opacity}
+.fxb{bottom:-60px;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.95) 0 8%,hsla(var(--h),90%,75%,.35) 40%,hsla(var(--h),90%,65%,.15) 70%);border:2px solid hsla(var(--h),80%,80%,.6);animation-name:fxRise,fxWob;animation-timing-function:linear,ease-in-out;animation-iteration-count:infinite;animation-direction:normal,alternate}
+@keyframes fxRise{to{transform:translateY(calc(-100cqh - 120px))}}@keyframes fxWob{from{margin-left:-10px}to{margin-left:10px}}
+.fxs{color:#ffe680;text-shadow:0 0 8px #fff3b0;animation:fxTw ease-in-out infinite alternate}@keyframes fxTw{from{opacity:.1;transform:scale(.5)}to{opacity:1;transform:scale(1.2)}}
+.fxf{width:8px;height:8px;border-radius:50%;background:#fff6a0;box-shadow:0 0 10px 4px rgba(255,240,120,.7);animation-name:fxDrift,fxBlink;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}
+@keyframes fxDrift{to{transform:translate(var(--dx),var(--dy))}}@keyframes fxBlink{0%,40%{opacity:.15}100%{opacity:1}}
+.fxd{top:-40px;line-height:1;animation:fxFall linear infinite}.fxd.up{top:auto;bottom:-40px;animation-name:fxUp}
+.fxsn{border-radius:50%;background:#fff;box-shadow:0 0 3px rgba(120,160,200,.8)}
+@keyframes fxFall{to{transform:translate(var(--sw),calc(100cqh + 80px)) rotate(var(--rot))}}@keyframes fxUp{to{transform:translate(var(--sw),calc(-100cqh - 80px)) rotate(calc(var(--rot) / 8))}}
+.fxd.bf{animation-timing-function:ease-in-out}
+.fxl{top:auto;bottom:-30%;border-radius:50%;background:hsla(var(--h),85%,62%,.55);filter:blur(18px);animation:fxLava ease-in-out infinite alternate}@keyframes fxLava{to{transform:translate(var(--dx),-120%) scale(1.25)}}
+.fxr{left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:3px solid rgba(92,196,240,.7);animation:fxRip linear infinite}@keyframes fxRip{from{width:10px;height:10px;margin:-5px 0 0 -5px;opacity:.9}to{width:150cqmax;height:150cqmax;margin:-75cqmax 0 0 -75cqmax;opacity:0}}
+.fxrb{inset:-50%;background:conic-gradient(from 0deg,#ff6b6b,#ffd93d,#6bcb77,#4d96ff,#9b6fd1,#ff6b6b);opacity:.28;filter:blur(30px);animation:fxSpin linear infinite}@keyframes fxSpin{to{transform:rotate(360deg)}}
+.fxbr{left:50%;top:50%;width:70cqmin;height:70cqmin;margin:-35cqmin 0 0 -35cqmin;border-radius:50%;background:radial-gradient(circle,rgba(155,111,209,.55),rgba(91,141,239,.25) 55%,transparent 70%);animation:fxBreath 8s ease-in-out infinite}
+@keyframes fxBreath{0%,100%{transform:scale(.6);opacity:.5}50%{transform:scale(1.3);opacity:1}}
+.tt.fx-breathe-on>.tt-view{animation:fxBreathV 8s ease-in-out infinite}@keyframes fxBreathV{0%,100%{transform:scale(.97)}50%{transform:scale(1.03)}}
+@media (prefers-reduced-motion:reduce){.tt-fx span{animation-duration:30s!important}}`;document.head.appendChild(fxCss);
 function mount(el,P0,mo){mo=mo||{};let P=typeof P0==="string"?find(P0):P0;let r=newRun();let lastIdx=null,lastDayCur=null;
  el.classList.add("tt");
  const draw=()=>{if(!P){el.innerHTML=empty("This timer was deleted. Pick another one.");return}
   const O=opts(P);el.style.setProperty("--tt-size",O.size||1);applyBg(el,O);wordStyle(el,O);
   const ctl=P.source!=="day"&&mo.controls!==false&&O.controls!==false;
   el.innerHTML=`<div class="tt-view"></div>${ctl?`<div class="tt-ctl"><button type="button" data-t="go"></button><button type="button" data-t="plus">+1 min</button>${P.source==="routine"?`<button type="button" data-t="next">Next step ▶</button>`:""}<button type="button" data-t="reset">↺ Reset</button></div>`:""}`;
+  el.insertAdjacentHTML("afterbegin",fxHTML(O));el.classList.toggle("fx-breathe-on",O.fx==="breathe");
   el.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>act(b.dataset.t));
   el.querySelector(".tt-view").onclick=()=>{if(ctl)act("go")};
   tick(true)};
@@ -450,5 +789,5 @@ const css=document.createElement("style");css.textContent=`
 .tt-c .tt-rp .tdpic{font-size:44cqi}
 `;document.head.appendChild(css);
 
-window.TDTimer={WALLS,wall,FONTS,loadFont,mount,presets,savePresets,find,STYLES,USES,OPT_DEF,COLORS,STARTERS,BANK,fromBank,publish,download,gh,uid,model,steps,newRun};
+window.TDTimer={FILLS,FX,WALLS,wall,FONTS,loadFont,mount,presets,savePresets,find,STYLES,USES,OPT_DEF,COLORS,STARTERS,BANK,fromBank,publish,download,gh,uid,model,steps,newRun};
 })();
